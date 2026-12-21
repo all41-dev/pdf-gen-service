@@ -195,9 +195,23 @@ Inside a container, `localhost` is the container itself, not your machine. To re
 
 ### Fonts and LaTeX packages
 
-The image contains `texlive-xetex`, `texlive-fonts-recommended` and `fonts-liberation`.
+The image ships the LaTeX packages used by the invoice, offer and credit note templates of the ops server (`~/Dev/ops/server`, `src/utils/document-utils/document-latex-utils.ts`):
+
+| Package | Used for | Debian package |
+| --- | --- | --- |
+| `qrbill` | Swiss QR-bill payment slip | `texlive-publishers` |
+| `fontspec` | Fonts with XeLaTeX (`\setmainfont{Arial}`) | `texlive-latex-recommended` |
+| `babel` (`french`) | French hyphenation and labels | `texlive-lang-french` |
+| `geometry`, `fancyhdr`, `graphicx`, `hyperref`, `amsmath`, `hhline`, `tabularx`, `helvet` | Page layout, headers, images, links, tables | `texlive-latex-base` |
+| `xcolor`, `booktabs`, `scrextend` | Colors, table rules, indentation | `texlive-latex-recommended` |
+| `titlesec`, `changepage`, `needspace`, `totpages`, `xltabular`, `draftwatermark` | Section titles, margins, page breaks, page count, long tables, "BROUILLON" watermark | `texlive-latex-extra` |
+| `siunitx` | Number formatting (`\num`) | `texlive-science` |
+| `tikz`, `qrcode` | Used by `qrbill` | `texlive-pictures` |
+
+Fonts: `texlive-fonts-recommended`, and the real Microsoft core fonts (Arial included) from `ttf-mscorefonts-installer`. It comes from Debian's `contrib` component, which the Dockerfile enables, and the EULA is accepted in the build. The package downloads the fonts from SourceForge during `docker build`, so the build needs network access. The build fails if `fc-match Arial` doesn't resolve to Arial. `fonts-liberation` is installed as a fallback.
+
 If your documents need other LaTeX packages or fonts, compilation fails with a `422` whose log names the missing file, e.g. `File 'xyz.sty' not found`.
-Add the matching Debian package to the `apt-get install` line in the `Dockerfile` and rebuild.
+Find the Debian package that provides it (`apt-file search xyz.sty`, or `apt-cache search` and `dpkg -c` on the candidate), add it to the `apt-get install` line in the `Dockerfile` with a comment, and rebuild.
 
 ## License
 
