@@ -2,7 +2,13 @@ import express, { ErrorRequestHandler } from 'express';
 import { type PdfData } from '../pdfGeneration/generatePdfFromLatex';
 import { timingSafeEqual } from 'node:crypto';
 import { NextFunction, Request, Response } from 'express';
-import { LatexError, PdfTimeoutError, BadRequestError } from './errors';
+import {
+  LatexError,
+  PdfTimeoutError,
+  BadRequestError,
+  ServiceUnavailableError,
+} from './errors';
+import { RECONNECT_DELAY_MS } from '../amqp/config';
 
 type Deps = { requestPdf: (data: PdfData) => Promise<Buffer>; apiKey: string };
 
@@ -73,6 +79,14 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   }
   if (error instanceof LatexError) {
     res.status(422).json({ error: error.message, log: error.log }); // the document itself is wrong
+    return;
+  }
+  if (error instanceof ServiceUnavailableError) {
+    // not connected to RabbitMQ: nothing is wrong with the request, retry later
+    res
+      .status(503)
+      .set('Retry-After', String(RECONNECT_DELAY_MS / 1000))
+      .json({ error: error.message });
     return;
   }
   if (error instanceof PdfTimeoutError) {

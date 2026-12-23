@@ -12,7 +12,7 @@ async function main() {
     Number(process.env.WORKER_CONCURRENCY) || os.availableParallelism();
 
   if (role === 'all' || role === 'worker') {
-    await startReceivers(PDF_QUEUE, concurrency);
+    startReceivers(PDF_QUEUE, concurrency); // connects in the background
   }
   if (role === 'all' || role === 'api') {
     await startServer();

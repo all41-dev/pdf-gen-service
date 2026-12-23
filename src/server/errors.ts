@@ -31,3 +31,12 @@ export class PdfTimeoutError extends ServiceError {
     super('PDF generation timed out', 504);
   }
 }
+
+/** The service isn't connected to RabbitMQ right now, so it can't take jobs. */
+export class ServiceUnavailableError extends ServiceError {
+  constructor(
+    message = 'PDF generation is unavailable: no connection to RabbitMQ. Try again in a minute.',
+  ) {
+    super(message, 503);
+  }
+}

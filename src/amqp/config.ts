@@ -7,3 +7,6 @@ export const QUEUE_OPTIONS = {
   durable: true,
   arguments: { 'x-queue-type': 'quorum' },
 };
+
+// Delay before each new attempt when RabbitMQ is unreachable or a connection is lost
+export const RECONNECT_DELAY_MS = 60_000;

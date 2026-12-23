@@ -5,12 +5,26 @@ import path from 'node:path';
 import { generatePdfFromLatex } from '../src/pdfGeneration/generatePdfFromLatex';
 import { describe, it } from 'mocha';
 import type { Image } from '../src/pdfGeneration/generatePdfFromLatex';
+import { execFile } from 'node:child_process';
+
+// These tests really compile LaTeX: they are skipped when xelatex isn't installed
+function xelatexAvailable(): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile('xelatex', ['--version'], (error) => resolve(!error));
+  });
+}
+const requireXelatex = async function (this: Mocha.Context) {
+  if (!(await xelatexAvailable())) {
+    this.skip();
+  }
+};
 
 use(chaiAsPromised);
 const templates = path.join(__dirname, 'latexTemplates');
 
 describe('error handling', function () {
   this.timeout(20_000);
+  before(requireXelatex);
   const latexTemplate = String.raw`\documentclass{article}
 \begin{document}
 \invalidcommand
@@ -24,6 +38,7 @@ describe('error handling', function () {
 
 describe('generatePdfFromLatex with valid input', function () {
   this.timeout(20_000);
+  before(requireXelatex);
 
   const cases: Array<{
     name: string;

@@ -3,7 +3,11 @@ import sinon from 'sinon';
 import { AddressInfo } from 'node:net';
 import { Server } from 'node:http';
 import { createApp } from '../../src/server/app';
-import { PdfTimeoutError, LatexError } from '../../src/server/errors';
+import {
+  PdfTimeoutError,
+  LatexError,
+  ServiceUnavailableError,
+} from '../../src/server/errors';
 const API_KEY = 'test-key';
 
 describe('POST /generate', () => {
@@ -118,5 +122,18 @@ describe('POST /generate', () => {
     const res = await post(baseUrl, { latex: 'x', images: [] });
 
     expect(res.status).to.equal(504);
+  });
+
+  it('returns 503 with Retry-After when RabbitMQ is unreachable', async () => {
+    const requestPdf = sinon.fake.rejects(new ServiceUnavailableError());
+    const baseUrl = await start(requestPdf);
+
+    const res = await post(baseUrl, { latex: 'x', images: [] });
+
+    expect(res.status).to.equal(503);
+    expect(res.headers.get('retry-after')).to.equal('60');
+    expect(((await res.json()) as { error: string }).error).to.match(
+      /RabbitMQ/,
+    );
   });
 });

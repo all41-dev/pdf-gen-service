@@ -98,10 +98,19 @@ curl -X POST http://localhost:3100/generate \
 | `401`  | Missing or wrong API key                                                                          | `{ "error": "Unauthorized" }`                         |
 | `413`  | Body larger than 2 MB                                                                             | `{ "error": "..." }`                                  |
 | `422`  | The LaTeX doesn't compile                                                                         | `{ "error": "...", "log": "end of the XeLaTeX log" }` |
+| `503`  | The service isn't connected to RabbitMQ. It sends `Retry-After: 60` and keeps reconnecting         | `{ "error": "..." }`                                  |
 | `504`  | No result in time (the service is overloaded or a worker is stuck)                                | `{ "error": "PDF generation timed out" }`             |
 | `500`  | Unexpected error in the service                                                                   | `{ "error": "Internal error" }`                       |
 
 For a `422`, the `log` field contains the end of XeLaTeX's log, which is where the error is described.
+
+### If RabbitMQ is unavailable
+
+The service keeps running when RabbitMQ is down or restarts. It doesn't exit at startup, and it doesn't crash when the connection drops:
+
+- Requests to `/generate` made while disconnected get a `503`. Requests already waiting when the connection drops get the same `503` right away.
+- The service retries the connection every minute, for both the API and the workers, and resumes on its own once RabbitMQ is back. No restart is needed.
+- Logs show each failed attempt and each lost or restored connection.
 
 ### `GET /health`
 
